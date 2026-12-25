@@ -1,0 +1,17 @@
+# The computers to set up. These two are containers on your own computer, see try-it/.
+# For real benches, put in their addresses and your user, and remove the port and key lines.
+benches:
+  hosts:
+    bench-1:
+      ansible_port: 2201
+      bench_location: Lab 1
+    bench-2:
+      ansible_port: 2202
+      bench_location: Lab 2
+      keep_results_days: 7   # small disk
+  vars:
+    ansible_host: 127.0.0.1
+    ansible_user: admin
+    ansible_ssh_private_key_file: try-it/key
+    # The containers get a new host key each time. Don't switch this check off for real computers.
+    ansible_ssh_common_args: -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null

@@ -1,0 +1,42 @@
+# Fails if a bench is not as it should be. It only creates two small files and deletes them again.
+- name: Check the test benches
+  hosts: benches
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: The test user can run pytest
+      ansible.builtin.command: pytest --version
+      become_user: tester
+      changed_when: false
+
+    - name: The test user can write results
+      ansible.builtin.command: test -w {{ results_folder }}
+      become_user: tester
+      changed_when: false
+
+    - name: Read the SSH settings that are really in use
+      ansible.builtin.command: sshd -T
+      register: sshd
+      changed_when: false
+
+    - name: Password login is off
+      ansible.builtin.assert:
+        that: "'passwordauthentication no' in sshd.stdout_lines"
+        quiet: true
+
+    - name: Make one file that is too old and one that is not
+      ansible.builtin.shell: |
+        touch --date "{{ keep_results_days + 2 }} days ago" {{ results_folder }}/check-old.log
+        touch --date "{{ keep_results_days - 2 }} days ago" {{ results_folder }}/check-new.log
+      changed_when: false
+
+    - name: Run the daily cleanup
+      ansible.builtin.command: /etc/cron.daily/clean-results
+      changed_when: false
+
+    - name: Only the new file is left
+      ansible.builtin.shell: cd {{ results_folder }} && ls check-* && rm -f check-*
+      register: left
+      changed_when: false
+      failed_when: left.stdout_lines != ["check-new.log"]

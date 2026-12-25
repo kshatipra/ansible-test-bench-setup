@@ -1,0 +1,52 @@
+# Brings a test bench into the state described here. Running it twice changes nothing.
+- name: Set up the test benches
+  hosts: benches
+  become: true
+
+  tasks:
+    - name: Install the packages
+      ansible.builtin.apt:
+        name: "{{ packages }}"
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create the user that runs the tests
+      ansible.builtin.user:
+        name: tester
+        shell: /bin/bash
+        groups: dialout   # members may use serial ports
+        append: true
+
+    - name: Create the folder for test results
+      ansible.builtin.file:
+        path: "{{ results_folder }}"
+        state: directory
+        owner: tester
+        group: tester
+        mode: "0755"
+
+    - name: Write down which bench this is
+      ansible.builtin.template:
+        src: bench.conf.j2
+        dest: /etc/test-bench.conf
+        mode: "0644"
+
+    - name: Delete old test results every day
+      ansible.builtin.template:
+        src: clean-results.j2
+        dest: /etc/cron.daily/clean-results
+        mode: "0755"
+
+    - name: Allow SSH login with a key only, not with a password
+      ansible.builtin.copy:
+        src: ssh.conf
+        dest: /etc/ssh/sshd_config.d/10-test-bench.conf
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s   # a typo here could lock everyone out
+      notify: Reload SSH
+
+  handlers:   # these run only if a task above changed something
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

@@ -1,0 +1,9 @@
+# The normal settings. A single bench can have its own value in inventory.yml.
+results_folder: /srv/test-results
+keep_results_days: 30
+packages:
+  - acl              # lets Ansible run commands as the test user
+  - cron             # runs the daily cleanup
+  - git
+  - python3-pytest
+  - python3-serial   # talks to devices on a serial port
